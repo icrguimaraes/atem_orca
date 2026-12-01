@@ -309,6 +309,7 @@ BUDGET_LONG_ALIASES = PROJECTION_ALIASES | {
         "Orçamento",
         "Orçado",
         "Valor Orçado",
+        "Orçamento Disponível",  # relatório "Orçamento Disponivel" do SAP (01/12/2026): orçado com os remanejamentos
     ),
 }
 # CC com prefixo de filial ou sufixo na planilha ("03-1050101003", "1050101003(1)"): código SAP dentro do texto
