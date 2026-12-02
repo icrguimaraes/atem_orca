@@ -3,7 +3,6 @@ import { usePersistentState } from "../persist";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, download, type Breakdown, type BreakdownRow, type Company, type CostCenter, type Cycle, type Department, type Overview, type Package } from "../api";
 import { useAuth } from "../auth";
-import { ProgressStrip } from "../components/ProgressStrip";
 import { CriteriaCard } from "../components/CriteriaCard";
 import { PackageReviews, PainelBase, QuestionsInbox } from "../components/PainelBlocks";
 import { FilterBar } from "../components/FilterBar";
@@ -492,7 +491,6 @@ export default function Painel2() {
         </>
       )}
       </div>
-      {o?.budget_progress && o.budget_progress.total_cost_centers > 0 && <ProgressStrip progress={o.budget_progress} />}
 
       {overview.error && <Alert>{overview.error}</Alert>}
       {!o || !f ? (
