@@ -78,6 +78,8 @@ export function DrillTable({ query, refLabel, onSelect, why = false }: {
   const [root, setRoot] = useState<Breakdown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [children, setChildren] = useState<Record<string, BreakdownRow[] | "loading">>({});
+  // "Recolher tudo" guarda o que estava aberto para o "Voltar a abrir" (02/12/2026)
+  const [collapsed, setCollapsed] = useState<Record<string, BreakdownRow[] | "loading"> | null>(null);
   const [trace, setTrace] = useState<{ qs: string; label: string } | null>(null); // "rastro" abre no painel lateral
   const [chains, setChains] = useState<Record<string, string>>({});  // filtros acumulados de cada linha aberta
   const [sort, setSort] = useState<Sort>("value_desc");
@@ -86,6 +88,7 @@ export function DrillTable({ query, refLabel, onSelect, why = false }: {
   useEffect(() => {
     let alive = true;
     setChildren({});
+    setCollapsed(null);
     setChains({});
     api<Breakdown>(`/dashboard/breakdown?group_by=${LEVELS[0]}${query ? `&${query}` : ""}`)
       .then(async (d) => {
@@ -257,8 +260,13 @@ export function DrillTable({ query, refLabel, onSelect, why = false }: {
             </select>
           </label>
           {expanded && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChildren({})}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCollapsed(children); setChildren({}); }}>
               Recolher tudo
+            </button>
+          )}
+          {!expanded && collapsed && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setChildren(collapsed); setCollapsed(null); }}>
+              Voltar a abrir
             </button>
           )}
         </div>
