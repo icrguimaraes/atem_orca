@@ -45,7 +45,7 @@ cd frontend && E2E_BASE_URL=http://localhost:8077 E2E_EMAIL=... E2E_PASSWORD=...
   figuras em `services/painel_figures.py` (`overview?figures=true`, filtro extra `account_id`); tooltip próprio via `meta.tooltip`
   + linhas no fim do `customdata`; clique nos visuais filtra (o visual clicado destaca em vez de se filtrar — séries sem o
   próprio filtro e `heatmap_all`; novo clique desmarca) e "Limpar filtros" reseta. O Painel antigo em SVG (`Home.tsx`) saiu em
-  07/10/2026; os blocos que não são gráfico (tarefas do gestor, validações GMD, quadro de pessoal e premissas) estão em
+  07/10/2026; os blocos que não são gráfico (validações GMD, perguntas, quadro de pessoal e premissas; o quadro "Suas tarefas" saiu em 02/12/2026) estão em
   `components/PainelBlocks.tsx`. Cadastros, contratos, qualidade da base, importações e versões ficam na página de consulta
   "Situação da base" (`pages/BaseStatus.tsx`, rota `/base`, só Controladoria).
 - Justificativas (08/10/2026, "justificar tudo"): toda conta OPEX orçada (ou zerada com histórico ≥ `alert.min_relevant_amount`),

@@ -5,7 +5,7 @@ import { api, download, type Breakdown, type BreakdownRow, type Company, type Co
 import { useAuth } from "../auth";
 import { ProgressStrip } from "../components/ProgressStrip";
 import { CriteriaCard } from "../components/CriteriaCard";
-import { ManagerTasks, PackageReviews, PainelBase, QuestionsInbox } from "../components/PainelBlocks";
+import { PackageReviews, PainelBase, QuestionsInbox } from "../components/PainelBlocks";
 import { FilterBar } from "../components/FilterBar";
 import { DrillTable } from "../components/DrillTable";
 import { DeviationHighlights } from "../components/DeviationHighlights";
@@ -287,7 +287,6 @@ export default function Painel2() {
         }
       />
 
-      {!isController && <ManagerTasks warnWhenEmpty={Boolean(user?.roles.includes("MANAGER"))} />}
       <PackageReviews />
       <QuestionsInbox />
 
