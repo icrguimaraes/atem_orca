@@ -104,9 +104,9 @@ export function DeviationHighlights({ query, selectedCostCenter, selectedAccount
                     {[row.account && row.cost_center ? row.cost_center.name : null, row.cost_center?.company].filter(Boolean).join(" · ")}
                   </span>
                   <span className="dev-actions">
-                    {row.out_of_range && <span className="dev-flag" title="Fora da faixa dos limiares do ciclo">fora da faixa</span>}
                     {why && <WhyButton qs={qs} label={rowLabel(row)} />}
-                    <Link className="why-btn trace-link" to={`/rastro?${qs}`} title="Abrir o Rastro neste recorte (até o lançamento)">rastro</Link>
+                    {/* 02/12/2026: link simples (sem badge) e sem o "fora da faixa" */}
+                    <Link className="link small" to={`/rastro?${qs}`} title="Ir para o Rastro deste recorte (até o lançamento)">rastro</Link>
                   </span>
                 </span>
                 <span className="dev-val right"><span className="dev-val-label">{d.base_label}</span>{fmtCellPref(row.base)}</span>
