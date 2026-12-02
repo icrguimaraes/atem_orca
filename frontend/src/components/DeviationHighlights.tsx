@@ -30,8 +30,10 @@ function rowLabel(row: DeviationRow): string {
 /** Maiores desvios (Painel, 10/10/2026): onde o realizado mais se afasta do orçado (ou da base escolhida), por
  * conta × centro de custo, por CC e por conta, com empresa, valores, desvio em R$ e %, marca "fora da faixa" e as
  * ações do Painel (filtrar, por quê?, rastro). Nome do CC sem código, como nos outros visuais. */
-export function DeviationHighlights({ query, selectedCostCenter, selectedAccount, onPick }: {
+export function DeviationHighlights({ query, selectedCostCenter, selectedAccount, onPick, why = true }: {
   query: string;
+  /** "por quê?" só com o ano do ciclo no filtro: ele compara o orçamento do ciclo com o realizado anterior */
+  why?: boolean;
   selectedCostCenter: string;
   selectedAccount: number | null;
   /** filtra o Painel pelo CC e/ou conta da linha; `unpick` = a linha já estava filtrada (clicar de novo desmarca) */
@@ -103,7 +105,7 @@ export function DeviationHighlights({ query, selectedCostCenter, selectedAccount
                   </span>
                   <span className="dev-actions">
                     {row.out_of_range && <span className="dev-flag" title="Fora da faixa dos limiares do ciclo">fora da faixa</span>}
-                    <WhyButton qs={qs} label={rowLabel(row)} />
+                    {why && <WhyButton qs={qs} label={rowLabel(row)} />}
                     <Link className="why-btn trace-link" to={`/rastro?${qs}`} title="Abrir o Rastro neste recorte (até o lançamento)">rastro</Link>
                   </span>
                 </span>

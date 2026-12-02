@@ -154,6 +154,18 @@ def _projection_name(proj: list[float]) -> str:
     return f"Projeção {first if first == last else f'{first}–{last}'} (gestor)"
 
 
+def _monthly_text(key: str, values: list[float], values_by: dict[str, list[float]]) -> list[str]:
+    """Rótulo de cada coluna. Mês com realizado e projeção empilhados (ex.: novembro com parte realizada): um rótulo
+    só, o total do mês, no topo da pilha — dois rótulos na mesma coluna se sobrepunham (02/12/2026)."""
+    proj = values_by.get("proj")
+    if key == "ref" and proj:
+        return [_short(v) if v > 0 and not p else "" for v, p in zip(values, proj, strict=True)]
+    if key == "proj":
+        ref = values_by["ref"]
+        return [_short(p + r) if p > 0 else "" for p, r in zip(values, ref, strict=True)]
+    return [_short(v) if v > 0 else "" for v in values]
+
+
 def fig_monthly(o: dict, monthly: list[dict] | None = None, months: list[int] | None = None) -> dict:
     """Comparativo mensal: colunas lado a lado (ano anterior, realizado, orçado) em cor sólida, com o valor em cada
     coluna quando cabe. customdata = [valor, mês (o clique filtra), linhas do tooltip]."""
@@ -186,6 +198,8 @@ def fig_monthly(o: dict, monthly: list[dict] | None = None, months: list[int] | 
         tips = []
         for i, v in enumerate(values):
             lines = [[f"{lb['tip'][key]}: {fmt_money(v)}", color]] if v else []
+            if key == "proj" and v and values_by["ref"][i]:
+                lines.append([f"Realizado + projeção no mês: {fmt_money(v + values_by['ref'][i])}", ""])
             if key == "ref" and v:
                 prev, budget = values_by.get("prev", zeros)[i], values_by.get("budget", zeros)[i]
                 if prev:
@@ -207,7 +221,7 @@ def fig_monthly(o: dict, monthly: list[dict] | None = None, months: list[int] | 
                 name=name,
                 **stack,
                 marker={"color": color, "cornerradius": 4, "opacity": opacity},
-                text=[_short(v) if v > 0 else "" for v in values],
+                text=_monthly_text(key, values, values_by),
                 textposition="outside",
                 # numérico completo: na vertical, senão os rótulos de 24 barras se sobrepõem
                 textangle=-90 if FULL_LABELS.get() else 0,

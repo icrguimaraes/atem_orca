@@ -226,6 +226,8 @@ export default function Painel2() {
   if (!base.data) return <Loading />;
   const { cycle, companies, ccs, packages, departments } = base.data;
   const o = overview.data;
+  // "por quê?" = orçamento do ciclo × realizado anterior: só aparece com o ano do ciclo no filtro (02/12/2026)
+  const cycleInView = Boolean(o && o.target_year !== null && o.selected_years.includes(o.target_year));
   const f = o?.figures;
   const period = o?.period;
   const monthsTxt = months.length ? ` · ${monthsLabel(months)}` : "";
@@ -603,7 +605,7 @@ export default function Painel2() {
                   ? unpick("Desmarcar", () => { setFilters((cur) => ({ ...cur, package_id: "", cost_center_id: "" })); setAccount(null); })
                   : undefined}
               >
-                <DrillTable query={query} refLabel={mainLabel} onSelect={onTableRow} why />
+                <DrillTable query={query} refLabel={mainLabel} onSelect={onTableRow} why={cycleInView} />
               </Card>,
             )}
 
@@ -664,6 +666,7 @@ export default function Painel2() {
                   selectedCostCenter={filters.cost_center_id}
                   selectedAccount={account?.id ?? null}
                   onPick={onDeviation}
+                  why={cycleInView}
                 />
               </Card>,
             )}
