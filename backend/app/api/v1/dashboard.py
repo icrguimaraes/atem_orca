@@ -258,6 +258,65 @@ def evolution(
     }
 
 
+@router.get("/rxo", summary="Apresentação RxO: realizado × orçado (e × ano anterior) no período fechado")
+def rxo(
+    year: int | None = None,
+    months: str | None = None,
+    modules: str | None = None,
+    company_id: str | None = None,
+    cost_center_id: str | None = None,
+    department_id: str | None = None,
+    package_id: int | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Números da apresentação RxO (modelo do Power BI "Despesas RxO"); variação = orçado − realizado."""
+    from app.services import rxo as rxo_svc
+
+    return rxo_svc.build(
+        db,
+        user,
+        year=year,
+        months=months,
+        modules=modules,
+        company_id=company_id,
+        cost_center_id=cost_center_id,
+        department_id=department_id,
+        package_id=package_id,
+    )
+
+
+@router.get("/rxo/ledger", summary="Apresentação RxO: razão (lançamentos do realizado) com busca")
+def rxo_ledger(
+    year: int,
+    months: str | None = None,
+    modules: str | None = None,
+    company_id: str | None = None,
+    cost_center_id: str | None = None,
+    department_id: str | None = None,
+    package_id: int | None = None,
+    q: str | None = Query(None, max_length=120),
+    limit: int = Query(60, ge=1, le=500),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    from app.services import rxo as rxo_svc
+
+    return rxo_svc.ledger(
+        db,
+        user,
+        year=year,
+        months=months,
+        modules=modules,
+        company_id=company_id,
+        cost_center_id=cost_center_id,
+        department_id=department_id,
+        package_id=package_id,
+        q=q,
+        limit=limit,
+    )
+
+
 @router.get("/breakdown", summary="Tabela do painel com drill-down: pacote GMD → conta → centro de custo")
 def breakdown(
     group_by: Literal["department", "area", "package", "account", "cost_center"] = "package",

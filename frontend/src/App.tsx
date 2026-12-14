@@ -7,6 +7,7 @@ import { Loading } from "./components/ui";
 const Analytics = lazy(() => import("./pages/Analytics"));
 // Painel (Plotly): só baixa o Plotly quando aberto
 const Painel2 = lazy(() => import("./pages/Painel2"));
+const Rxo = lazy(() => import("./pages/Rxo"));
 // Projeto: o comparativo mensal é Plotly
 const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
 const Projects = lazy(() => import("./pages/Projects"));
@@ -63,6 +64,7 @@ export default function App() {
             <Route index element={<Suspense fallback={<Loading />}><Painel2 /></Suspense>} />
             <Route path="analise" element={<Suspense fallback={<Loading />}><Analytics /></Suspense>} />
             <Route path="rastro" element={<Trace />} />
+            <Route path="rxo" element={<Suspense fallback={<Loading />}><Rxo /></Suspense>} />
             <Route path="painel-2" element={<Navigate to="/" replace />} />
             <Route path="importacoes" element={<Protected roles={["CONTROLLER"]}><Imports /></Protected>} />
             <Route path="importacoes/:id" element={<Protected roles={["CONTROLLER"]}><ImportDetail /></Protected>} />
