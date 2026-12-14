@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { api, type Company } from "../api";
 import { fmtCompact, fmtMoney } from "../labels";
 import { usePersistentState } from "../persist";
-import { Empty, Loading, PageHeader, useLoad } from "../components/ui";
+import { Link } from "react-router-dom";
+import { useLoad } from "../components/ui";
 import { BarrasH, COR, Colunas, Empilhado100, Linhas, ParesH, VariacaoMensal, mil, type Serie } from "../components/rxo/charts";
 import "../styles/rxo.css";
 
@@ -41,26 +42,25 @@ const compacto = (v: string | number) => fmtCompact(Math.abs(Number(v)));
 
 // ------------------------------------------------------------------------------------------------ palco
 
-function Palco({ cheio, children }: { cheio: boolean; children: ReactNode }) {
+function Palco({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [m, setM] = useState({ s: 1, x: 0, y: 0, h: H });
+  const [m, setM] = useState({ s: 1, x: 0, y: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const medir = () => {
       const w = el.clientWidth;
-      if (!cheio) return setM({ s: w / W, x: 0, y: 0, h: (H * w) / W });
       const hh = el.clientHeight;
       const s = Math.min(w / W, hh / H);
-      setM({ s, x: (w - W * s) / 2, y: (hh - H * s) / 2, h: hh });
+      setM({ s, x: (w - W * s) / 2, y: (hh - H * s) / 2 });
     };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [cheio]);
+  }, []);
   return (
-    <div ref={ref} className="rx-palco" style={cheio ? undefined : { height: m.h }}>
+    <div ref={ref} className="rx-palco">
       <div className="rx-palco-slide" style={{ transform: `translate(${m.x}px, ${m.y}px) scale(${m.s})` }}>
         {children}
       </div>
@@ -246,26 +246,25 @@ function TabelaPacotes({ pacotes, rotuloBase, abertos, alternar }: { pacotes: Pa
 
 // ------------------------------------------------------------------------------------------------ páginas
 
-function Capa({ d, iniciar }: { d: Rxo; iniciar: () => void }) {
+function Capa({ d }: { d: Rxo }) {
   return (
-    <div className="rx">
-      <div className="rx-capa">
-        <div className="moldura" />
-        <h1>
-          <i className="pt" />
-          ORÇAMENTO | <b>DESPESAS RxO</b>
-        </h1>
-        <div className="periodo">
-          Realizado × orçado · {periodo(d)} · {d.companies_label}
+    <div className="rx rx-capa">
+      <img className="logo" src="/brand/logo-atem.png" alt="Grupo ATEM" />
+      <div className="bloco">
+        <div className="kicker">Controle orçamentário</div>
+        <h1>Despesas RxO</h1>
+        <div className="per">
+          Realizado × orçado · {periodo(d)}
         </div>
-        <p>
-          Painel lido direto do <b>sistema de orçamento</b>: realizado contábil do <b>KSB1 do SAP</b> até o último mês fechado e o
-          <b> orçado vigente</b> do ano, por pacote, conta, setor e lançamento. Variação sempre como <b>orçado − realizado</b>.
-        </p>
-        <button type="button" onClick={iniciar}>
-          INICIAR →
-        </button>
-        <img src="/brand/logo-atem-claro.png" alt="Grupo ATEM" />
+        <div className="vp">Vice-presidência de Controladoria e Tributos</div>
+        <div className="data">
+          {d.companies_label}
+          {d.modules.length ? ` · ${d.modules.map((m) => TIPOS.find((t) => t[0] === m)?.[1] ?? m).join(" + ")}` : ""} · realizado do KSB1 (SAP) e orçado vigente
+        </div>
+      </div>
+      <div className="rodape">
+        <span>Grupo ATEM · Controladoria</span>
+        <span>Confidencial</span>
       </div>
     </div>
   );
@@ -614,173 +613,313 @@ function PaginaRazao({ d, numero, qs }: { d: Rxo; numero: number; qs: string }) 
   );
 }
 
-// ------------------------------------------------------------------------------------------------ página
 
-export default function RxoPage() {
-  const companies = useLoad(() => api<Company[]>("/companies"));
-  const [ano, setAno] = usePersistentState<number | null>("rxo.ano", null);
-  const [empresa, setEmpresa] = usePersistentState<string>("rxo.empresa", "");
-  const [tipo, setTipo] = usePersistentState<string>("rxo.tipo", "");
-  const [meses, setMeses] = usePersistentState<number[]>("rxo.meses", []);
+// ------------------------------------------------------------------------------------------------ uma página do deck
+
+interface Filtros {
+  ano: number | null;
+  empresa: string;
+  tipo: string;
+  meses: number[];
+}
+
+function consulta(f: Filtros): string {
+  return [f.ano ? `year=${f.ano}` : "", f.empresa ? `company_id=${f.empresa}` : "", f.tipo ? `modules=${f.tipo}` : "", f.meses.length ? `months=${f.meses.join(",")}` : ""]
+    .filter(Boolean)
+    .join("&");
+}
+
+function Pagina({ d, idx, filtros, abertos, alternar, todos }: { d: Rxo; idx: number; filtros: Filtros; abertos: Set<string>; alternar: (k: string) => void; todos: (abrir: boolean) => void }) {
+  const numero = idx + 1;
+  switch (idx) {
+    case 0:
+      return <Capa d={d} />;
+    case 1:
+      return <PaginaRxo d={d} numero={numero} abertos={abertos} alternar={alternar} />;
+    case 2:
+      return <PaginaPacotes d={d} numero={numero} abertos={abertos} alternar={alternar} todos={todos} />;
+    case 3:
+      return <PaginaVariacoes d={d} numero={numero} />;
+    case 4:
+      return <PaginaRanking d={d} r={d.ranking} numero={numero} />;
+    case 5:
+      return <PaginaSetores d={d} numero={numero} />;
+    case 6:
+      return <PaginaRxr d={d} numero={numero} abertos={abertos} alternar={alternar} />;
+    default:
+      return <PaginaRazao d={d} numero={numero} qs={consulta({ ...filtros, ano: d.year })} />;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ player (tela cheia)
+
+function Player({ d, filtros, onSair }: { d: Rxo; filtros: Filtros; onSair: () => void }) {
   const [idx, setIdx] = useState(0);
-  const [cheio, setCheio] = useState(false);
+  const [hud, setHud] = useState(true);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
-  const qs = [ano ? `year=${ano}` : "", empresa ? `company_id=${empresa}` : "", tipo ? `modules=${tipo}` : "", meses.length ? `months=${meses.join(",")}` : ""].filter(Boolean).join("&");
-  const dados = useLoad(() => api<Rxo>(`/dashboard/rxo${qs ? `?${qs}` : ""}`), [qs]);
-  const d = dados.data;
+  const [impressao, setImpressao] = useState(false);
   const total = PAGINAS.length;
   const ir = useCallback((i: number) => setIdx(Math.max(0, Math.min(total - 1, i))), [total]);
-  const alternar = (k: string) => setAbertos((s) => {
-    const x = new Set(s);
-    if (x.has(k)) x.delete(k);
-    else x.add(k);
-    return x;
-  });
-  const todos = (abrir: boolean) => setAbertos(abrir && d ? new Set(d.packages.map((p) => `${p.id ?? "sem"}`)) : new Set());
+  const alternar = (k: string) =>
+    setAbertos((s) => {
+      const x = new Set(s);
+      if (x.has(k)) x.delete(k);
+      else x.add(k);
+      return x;
+    });
+  const todos = (abrir: boolean) => setAbertos(abrir ? new Set(d.packages.map((p) => `${p.id ?? "sem"}`)) : new Set());
 
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement | null;
       if (alvo && ["INPUT", "SELECT", "TEXTAREA"].includes(alvo.tagName)) return;
-      if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && cheio)) {
-        e.preventDefault();
-        setIdx((i) => Math.min(total - 1, i + 1));
-      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
-        e.preventDefault();
-        setIdx((i) => Math.max(0, i - 1));
-      } else if (e.key === "Home") setIdx(0);
-      else if (e.key === "End") setIdx(total - 1);
-      else if (e.key.toLowerCase() === "f") alternarCheio();
-      else if (e.key === "Escape" && cheio) setCheio(false);
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      switch (e.key) {
+        case "ArrowRight":
+        case "PageDown":
+        case " ":
+          e.preventDefault();
+          ir(idx + 1);
+          break;
+        case "ArrowLeft":
+        case "PageUp":
+          e.preventDefault();
+          ir(idx - 1);
+          break;
+        case "Home":
+          ir(0);
+          break;
+        case "End":
+          ir(total - 1);
+          break;
+        case "Escape":
+          if (!document.fullscreenElement) onSair();
+          break;
+        default:
+          return;
+      }
+      setHud(true);
     };
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  });
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [idx, ir, total, onSair]);
 
   useEffect(() => {
-    const sair = () => !document.fullscreenElement && setCheio(false);
-    document.addEventListener("fullscreenchange", sair);
-    return () => document.removeEventListener("fullscreenchange", sair);
-  }, []);
+    if (!hud) return;
+    const t = window.setTimeout(() => setHud(false), 3500);
+    return () => window.clearTimeout(t);
+  }, [hud, idx]);
 
-  function alternarCheio() {
-    setCheio((c) => {
-      const novo = !c;
-      try {
-        if (novo && !document.fullscreenElement) void document.documentElement.requestFullscreen?.();
-        if (!novo && document.fullscreenElement) void document.exitFullscreen?.();
-      } catch {
-        /* sem tela cheia do navegador: o palco ocupa a janela */
-      }
-      return novo;
-    });
-  }
+  // PDF: todas as páginas, uma folha 1280×720 cada (impressão do navegador)
+  useEffect(() => {
+    if (!impressao) return;
+    const fim = () => setImpressao(false);
+    window.addEventListener("afterprint", fim);
+    const t = window.setTimeout(() => window.print(), 1200);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("afterprint", fim);
+    };
+  }, [impressao]);
 
-  function pagina(): ReactNode {
-    if (!d) return null;
-    const numero = idx + 1;
-    switch (idx) {
-      case 0:
-        return <Capa d={d} iniciar={() => ir(1)} />;
-      case 1:
-        return <PaginaRxo d={d} numero={numero} abertos={abertos} alternar={alternar} />;
-      case 2:
-        return <PaginaPacotes d={d} numero={numero} abertos={abertos} alternar={alternar} todos={todos} />;
-      case 3:
-        return <PaginaVariacoes d={d} numero={numero} />;
-      case 4:
-        return <PaginaRanking d={d} r={d.ranking} numero={numero} />;
-      case 5:
-        return <PaginaSetores d={d} numero={numero} />;
-      case 6:
-        return <PaginaRxr d={d} numero={numero} abertos={abertos} alternar={alternar} />;
-      default:
-        return <PaginaRazao d={d} numero={numero} qs={[`year=${d.year}`, qs.replace(/(^|&)year=\d+/, "")].filter(Boolean).join("&").replace(/&&/g, "&")} />;
-    }
-  }
-
-  const anos = d?.years_available ?? [];
-  const palco = d ? (
-    <Palco cheio={cheio}>{pagina()}</Palco>
-  ) : null;
+  const telaCheia = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined);
 
   return (
-    <div className="rx-page">
-      <PageHeader title="Apresentação RxO" subtitle="Realizado × orçado em formato de apresentação (modelo Despesas RxO). Setas ← → navegam; F abre em tela cheia." />
-      <div className="rx-bar">
-        <div className="grp">
-          <label>
-            Ano
-            <select value={ano ?? d?.year ?? ""} onChange={(e) => setAno(e.target.value ? Number(e.target.value) : null)}>
-              {anos.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Empresa
-            <select value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
-              <option value="">Todas</option>
-              {(companies.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.short_name || c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tipo
-            <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-              {TIPOS.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <span className="rx-months" role="group" aria-label="Meses">
+    <>
+      <div className={`rxp ${hud ? "hud" : ""}`} onMouseMove={() => setHud(true)}>
+        <Palco>
+          <Pagina d={d} idx={idx} filtros={filtros} abertos={abertos} alternar={alternar} todos={todos} />
+        </Palco>
+        <div className="rxp-hud">
+          <select className="sec" value={idx} onChange={(e) => ir(Number(e.target.value))} aria-label="Ir para a página">
+            {PAGINAS.map((p, i) => (
+              <option key={p} value={i}>
+                {i + 1}. {p}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => ir(idx - 1)} disabled={idx <= 0} aria-label="Página anterior">
+            ‹
+          </button>
+          <span className="cont">
+            {idx + 1} / {total}
+          </span>
+          <button type="button" onClick={() => ir(idx + 1)} disabled={idx >= total - 1} aria-label="Próxima página">
+            ›
+          </button>
+          <button type="button" onClick={telaCheia} title="Tela cheia (F11)">
+            Tela cheia
+          </button>
+          <button type="button" onClick={() => setImpressao(true)} disabled={impressao}>
+            {impressao ? "…" : "PDF"}
+          </button>
+          <button type="button" onClick={onSair}>
+            Sair
+          </button>
+        </div>
+      </div>
+      {impressao && (
+        <div className="rx-impressao" aria-hidden="true">
+          {PAGINAS.map((p, i) => (
+            <div key={p} className="pagina">
+              <Pagina d={d} idx={i} filtros={filtros} abertos={new Set(d.packages.map((x) => `${x.id ?? "sem"}`))} alternar={() => undefined} todos={() => undefined} />
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ escolha do período
+
+const ATALHOS: [string, string][] = [
+  ["← →", "navegar"],
+  ["Home End", "início e fim"],
+  ["Esc", "sair"],
+];
+
+function Escolha({ filtros, mudar, d, erro, carregando, onIniciar }: { filtros: Filtros; mudar: (f: Partial<Filtros>) => void; d: Rxo | null; erro: string | null; carregando: boolean; onIniciar: () => void }) {
+  const companies = useLoad(() => api<Company[]>("/companies"));
+  const anos = d?.years_available ?? [];
+  const k = d?.kpis;
+  return (
+    <div className="rxe">
+      <header className="rxe-topo">
+        <img src="/brand/logo-atem.png" alt="Grupo ATEM" />
+        <Link to="/" className="rxe-voltar">
+          ← Voltar ao sistema
+        </Link>
+      </header>
+      <main className="rxe-grade">
+        <section>
+          <div className="rxe-k">
+            <i /> Controle orçamentário · Controladoria
+          </div>
+          <h1>Despesas RxO</h1>
+          {erro ? (
+            <div className="rxe-erro">{erro}</div>
+          ) : (
+            <>
+              <p className="rxe-periodo">{d ? `Realizado × orçado · ${periodo(d)} · ${d.companies_label}` : "Carregando…"}</p>
+              {d && k && (
+                <div className="rxe-meta">
+                  <span>
+                    Realizado <b>{compacto(k.actual)}</b>
+                  </span>
+                  <span>
+                    Orçado <b>{compacto(k.budget)}</b>
+                  </span>
+                  <span className={tom(k.var)}>
+                    O − R <b>{`${n(k.var) < 0 ? "−" : "+"}${compacto(k.var)}`}</b> ({pct(k.var_pct)})
+                  </span>
+                </div>
+              )}
+              <div className="rxe-roteiro">
+                <div className="tot">
+                  <b>{PAGINAS.length}</b> páginas
+                </div>
+                <ul>
+                  {PAGINAS.map((p, i) => (
+                    <li key={p}>
+                      <span>{p}</span>
+                      <span className="n">{i + 1}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rxe-acoes">
+                <button type="button" className="btn btn-primary rxe-cta" disabled={!d || carregando} onClick={onIniciar}>
+                  ▶ Apresentar
+                </button>
+              </div>
+            </>
+          )}
+          <dl className="rxe-atalhos">
+            {ATALHOS.map(([tecla, acao]) => (
+              <div key={tecla}>
+                <dt>
+                  {tecla.split(" ").map((t) => (
+                    <kbd key={t}>{t}</kbd>
+                  ))}
+                </dt>
+                <dd>{acao}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="rxe-filtros" aria-label="Recorte">
+          <h2>Ano</h2>
+          <div className="rxe-opcoes">
+            {anos.map((y) => (
+              <button key={y} type="button" className={(filtros.ano ?? d?.year) === y ? "on" : ""} onClick={() => mudar({ ano: y })}>
+                {y}
+              </button>
+            ))}
+          </div>
+          <h2>Empresa</h2>
+          <div className="rxe-opcoes">
+            <button type="button" className={!filtros.empresa ? "on" : ""} onClick={() => mudar({ empresa: "" })}>
+              Todas
+            </button>
+            {(companies.data ?? []).map((c) => (
+              <button key={c.id} type="button" className={filtros.empresa === String(c.id) ? "on" : ""} onClick={() => mudar({ empresa: String(c.id) })}>
+                {c.short_name || c.name}
+              </button>
+            ))}
+          </div>
+          <h2>Tipo</h2>
+          <div className="rxe-opcoes">
+            {TIPOS.map(([v, l]) => (
+              <button key={v} type="button" className={filtros.tipo === v ? "on" : ""} onClick={() => mudar({ tipo: v })}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <h2>Meses {filtros.meses.length > 0 && <a href="#" onClick={(e) => { e.preventDefault(); mudar({ meses: [] }); }}>todos</a>}</h2>
+          <div className="rxe-opcoes meses">
             {MESES.map((m, i) => (
               <button
                 key={m}
                 type="button"
-                className={meses.includes(i + 1) ? "on" : ""}
-                onClick={() => setMeses((s) => (s.includes(i + 1) ? s.filter((x) => x !== i + 1) : [...s, i + 1].sort((a, b) => a - b)))}
+                className={filtros.meses.includes(i + 1) ? "on" : ""}
+                onClick={() => mudar({ meses: filtros.meses.includes(i + 1) ? filtros.meses.filter((x) => x !== i + 1) : [...filtros.meses, i + 1].sort((a, b) => a - b) })}
               >
                 {m}
               </button>
             ))}
-            {meses.length > 0 && (
-              <button type="button" onClick={() => setMeses([])} title="Todos os meses">
-                ×
-              </button>
-            )}
-          </span>
-        </div>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={alternarCheio}>
-          Tela cheia (F)
-        </button>
-      </div>
-      <nav className="rx-nav" aria-label="Páginas da apresentação">
-        {PAGINAS.map((p, i) => (
-          <button key={p} type="button" className={i === idx ? "on" : ""} onClick={() => ir(i)}>
-            {i + 1}. {p}
-          </button>
-        ))}
-      </nav>
-      {dados.error ? <Empty>{dados.error}</Empty> : !d ? <Loading /> : cheio ? (
-        <div className="rx-full">
-          {palco}
-          <div className="rx-hud">
-            <button type="button" onClick={() => ir(idx - 1)} aria-label="Página anterior">←</button>
-            <button type="button" onClick={() => ir(idx + 1)} aria-label="Próxima página">→</button>
-            <button type="button" onClick={alternarCheio}>Sair (Esc)</button>
           </div>
-        </div>
-      ) : (
-        palco
-      )}
+          <p className="rxe-nota">Sem mês escolhido: do início do ano até o último mês fechado do KSB1.</p>
+        </section>
+      </main>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ página
+
+/** Apresentação RxO: escolhe o recorte e apresenta em tela cheia (mesmo jeito da apresentação da Prévia). */
+export default function RxoPage() {
+  const [filtros, setFiltros] = usePersistentState<Filtros>("rxo.filtros", { ano: null, empresa: "", tipo: "", meses: [] });
+  const [apresentando, setApresentando] = useState(false);
+  const qs = consulta(filtros);
+  const dados = useLoad(() => api<Rxo>(`/dashboard/rxo${qs ? `?${qs}` : ""}`), [qs]);
+  const sair = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    setApresentando(false);
+  }, []);
+  if (apresentando && dados.data) return <Player d={dados.data} filtros={filtros} onSair={sair} />;
+  return (
+    <Escolha
+      filtros={filtros}
+      mudar={(f) => setFiltros((x) => ({ ...x, ...f }))}
+      d={dados.data}
+      erro={dados.error}
+      carregando={dados.loading}
+      onIniciar={() => {
+        document.documentElement.requestFullscreen?.().catch(() => undefined);
+        setApresentando(true);
+      }}
+    />
   );
 }

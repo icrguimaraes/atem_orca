@@ -3,29 +3,80 @@
    Sofia Sans, laranja só no pontinho do sobretítulo); conteúdo no modelo do Power BI "Despesas RxO".
    Cores das séries do sistema: verde = orçado, azul = realizado, roxo = ano anterior.
    ===================================================================================================================== */
-.rx-page { display: flex; flex-direction: column; gap: 12px; }
-.rx-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-.rx-bar .grp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.rx-bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-.rx-bar select { height: 32px; }
-.rx-months { display: inline-flex; gap: 2px; flex-wrap: wrap; }
-.rx-months button { border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: 600 11px/1 var(--font-body);
-  padding: 6px 7px; border-radius: 6px; cursor: pointer; }
-.rx-months button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
-.rx-nav { display: flex; gap: 4px; flex-wrap: wrap; }
-.rx-nav button { border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 12px/1 var(--font-body);
-  padding: 7px 10px; border-radius: 8px; cursor: pointer; }
-.rx-nav button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+/* player: tela inteira, fundo areia, palco 16:9 centralizado e barra discreta no canto (some sozinha) */
+.rxp { position: fixed; inset: 0; z-index: 50; background: #e8e2da; }
+.rx-palco { position: absolute; inset: 0; overflow: hidden; }
+.rx-palco-slide { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08); }
+.rxp-hud { position: fixed; left: 18px; bottom: 16px; display: flex; gap: 6px; align-items: center; z-index: 80; opacity: 0; transition: opacity 0.25s; }
+.rxp.hud .rxp-hud, .rxp-hud:focus-within { opacity: 1; }
+.rxp-hud button { height: 32px; min-width: 32px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; background: #fcfbfa;
+  color: #141413; border: 1px solid #d1cdc7; border-radius: 8px; padding: 0 12px; font: 600 12px/1 "Sofia Sans", sans-serif; cursor: pointer;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08); }
+.rxp-hud button[aria-label] { width: 32px; padding: 0; }
+.rxp-hud button:hover:not(:disabled) { border-color: #141413; }
+.rxp-hud button:disabled { opacity: 0.4; cursor: default; }
+.rxp-hud .cont { height: 32px; width: 70px; display: inline-flex; align-items: center; justify-content: center; color: #141413; background: #fcfbfa;
+  border-radius: 8px; font: 600 12px "Sofia Sans", sans-serif; font-variant-numeric: tabular-nums; }
+.rxp-hud select { height: 32px; width: 200px; background: #fcfbfa; color: #141413; border: 1px solid #d1cdc7; border-radius: 8px; padding: 0 10px;
+  font: 600 12px "Sofia Sans", sans-serif; }
 
-/* palco: o slide é desenhado em 1280×720 e escalado */
-.rx-palco { position: relative; width: 100%; overflow: hidden; border-radius: 12px; background: #f3f0ee; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
-.rx-palco-slide { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
-.rx-full { position: fixed; inset: 0; z-index: 1000; background: #141413; display: flex; }
-.rx-full .rx-palco { flex: 1; height: 100%; border-radius: 0; background: #141413; box-shadow: none; }
-.rx-hud { position: absolute; right: 14px; bottom: 10px; z-index: 5; display: flex; gap: 6px; opacity: 0.25; transition: opacity 0.15s; }
-.rx-full:hover .rx-hud, .rx-hud:focus-within { opacity: 1; }
-.rx-hud button { border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.92); color: #141413; font: 600 12px/1 "Sofia Sans", Arial, sans-serif;
-  padding: 8px 12px; cursor: pointer; }
+/* escolha do recorte (antes de apresentar), no padrão da tela de entrada da Prévia */
+.rxe { position: fixed; inset: 0; z-index: 50; overflow: auto; background: #f3f0ee; color: #141413; font-family: "Sofia Sans", sans-serif; isolation: isolate; }
+.rxe::before { content: ""; position: fixed; right: -420px; bottom: -560px; width: 820px; height: 820px; border-radius: 50%; border: 1.5px solid #f37338; z-index: -1; }
+.rxe-topo { max-width: 1200px; margin: 0 auto; padding: 28px 40px 0; display: flex; justify-content: space-between; align-items: center; }
+.rxe-topo img { height: 44px; width: auto; }
+.rxe-voltar { font: 600 13px/1 "Sofia Sans", sans-serif; color: #696969; text-decoration: none; }
+.rxe-voltar:hover { color: #141413; }
+.rxe-grade { max-width: 1200px; min-height: calc(100vh - 72px); align-content: center; margin: 0 auto; padding: 32px 40px 56px; display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.rxe-k { display: flex; align-items: center; gap: 8px; font: 700 12px/1 "Sofia Sans", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #696969; }
+.rxe-k i { width: 7px; height: 7px; border-radius: 50%; background: #cf4500; }
+.rxe h1 { margin: 16px 0 0; font: 500 52px/1.02 "Sofia Sans", sans-serif; letter-spacing: -0.02em; }
+.rxe-periodo { margin: 18px 0 0; font: 500 22px/1.3 "Sofia Sans", sans-serif; letter-spacing: -0.01em; color: #3a3936; }
+.rxe-meta { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #696969; }
+.rxe-meta b { color: #141413; font-weight: 700; }
+.rxe-meta .good b { color: #1f7a1f; }
+.rxe-meta .bad b { color: #b8321a; }
+.rxe-roteiro { margin-top: 26px; background: #fcfbfa; border-radius: 12px; padding: 18px 20px; max-width: 520px; }
+.rxe-roteiro .tot { font: 500 15px/1.3 "Sofia Sans", sans-serif; color: #3a3936; }
+.rxe-roteiro .tot b { font: 600 22px/1 "Sofia Sans", sans-serif; color: #141413; margin-right: 2px; }
+.rxe-roteiro ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.rxe-roteiro li { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid #e6e1db; font-size: 14px; }
+.rxe-roteiro li .n { font-weight: 700; color: #696969; font-variant-numeric: tabular-nums; }
+.rxe-acoes { margin-top: 26px; display: flex; gap: 12px; align-items: center; }
+.rxe-cta { height: 48px; padding: 0 28px; font-size: 16px; }
+.rxe-atalhos { margin: 32px 0 0; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 10px 28px; }
+.rxe-atalhos div { display: flex; align-items: center; gap: 8px; }
+.rxe-atalhos dt { display: flex; gap: 4px; }
+.rxe-atalhos dd { margin: 0; font-size: 12.5px; color: #696969; }
+.rxe-atalhos kbd { min-width: 24px; height: 24px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 6px; border: 1px solid #d1cdc7;
+  background: #fcfbfa; font: 600 11px/1 "Sofia Sans", sans-serif; color: #3a3936; }
+.rxe-filtros h2 { margin: 18px 0 10px; font: 700 12px/1 "Sofia Sans", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #696969;
+  display: flex; gap: 10px; align-items: baseline; }
+.rxe-filtros h2:first-child { margin-top: 0; }
+.rxe-filtros h2 a { text-transform: none; letter-spacing: 0; font-weight: 600; color: #3a3936; }
+.rxe-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.rxe-opcoes button { border: 1.5px solid transparent; background: #fcfbfa; border-radius: 12px; padding: 12px 18px; font: 600 15px/1 "Sofia Sans", sans-serif;
+  color: #141413; cursor: pointer; }
+.rxe-opcoes button:hover { border-color: #d1cdc7; }
+.rxe-opcoes button.on { border-color: #141413; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06); }
+.rxe-opcoes.meses button { padding: 10px 12px; font-size: 13px; min-width: 52px; }
+.rxe-nota { margin: 12px 0 0; font-size: 12.5px; color: #696969; }
+.rxe-erro { margin-top: 16px; color: #cf4500; font-weight: 600; }
+@media (max-width: 900px) { .rxe-grade { grid-template-columns: 1fr; gap: 32px; } .rxe h1 { font-size: 40px; } }
+
+/* PDF: uma folha 1280×720 por página */
+.rx-impressao { position: fixed; left: -100000px; top: 0; }
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { background: #fff !important; margin: 0 !important; }
+  body * { visibility: hidden !important; }
+  .rx-impressao, .rx-impressao * { visibility: visible !important; }
+  .rx-impressao { display: block !important; position: absolute; left: 0; top: 0; }
+  .rx-impressao .pagina { width: 1280px; height: 720px; page-break-after: always; break-after: page; overflow: hidden; }
+  .rx-impressao .rx-tab-wrap { overflow: hidden; }
+  .rxp-hud { display: none !important; }
+}
 
 /* ---------------------------------------------------------------- slide */
 .rx {
@@ -96,19 +147,18 @@
 .rx-tab .seta { display: inline-block; width: 14px; color: var(--mute); }
 .rx-tab td.wrap { white-space: normal; max-width: none; }
 
-/* capa */
-.rx-capa { position: absolute; inset: 0; background: linear-gradient(135deg, #141413 0%, #2a2926 60%, #3a3936 100%); color: #f3f0ee; }
-.rx-capa .moldura { position: absolute; left: 90px; right: 90px; top: 60px; bottom: 120px; border: 1px solid rgba(243, 240, 238, 0.35); border-radius: 14px; }
-.rx-capa h1 { position: absolute; left: 140px; top: 110px; margin: 0; font: 300 52px/1.05 "Sofia Sans", Arial, sans-serif; letter-spacing: -0.01em; }
-.rx-capa h1 b { font-weight: 800; }
-.rx-capa .pt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--y); margin-right: 14px; vertical-align: 10px; }
-.rx-capa p { position: absolute; left: 140px; top: 330px; width: 720px; margin: 0; font-size: 21px; line-height: 1.45; color: rgba(243, 240, 238, 0.88); }
-.rx-capa p b { color: #fff; }
-.rx-capa .periodo { position: absolute; left: 140px; top: 220px; font: 700 13px/1 "Sofia Sans", Arial, sans-serif; letter-spacing: 0.1em; text-transform: uppercase;
-  color: rgba(243, 240, 238, 0.7); }
-.rx-capa button { position: absolute; left: 140px; top: 540px; border: 0; border-radius: 12px; background: #f3f0ee; color: #141413;
-  font: 800 30px/1 "Sofia Sans", Arial, sans-serif; letter-spacing: 0.04em; padding: 24px 64px; cursor: pointer; }
-.rx-capa img { position: absolute; right: 70px; bottom: 34px; height: 54px; }
+/* capa (padrão da capa da Prévia) */
+.rx-capa { isolation: isolate; }
+.rx-capa::before { content: ""; position: absolute; right: -180px; top: -140px; width: 720px; height: 720px; border-radius: 50%; border: 1.5px solid #f37338; z-index: -1; }
+.rx-capa .logo { position: absolute; left: 80px; top: 60px; height: 96px; }
+.rx-capa .bloco { position: absolute; left: 80px; top: 250px; width: 980px; }
+.rx-capa .kicker { font: 600 12px/1 "Sofia Sans", sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mute); }
+.rx-capa h1 { margin: 16px 0 0; font: 500 64px/1 "Sofia Sans", sans-serif; color: var(--ink); letter-spacing: -0.02em; }
+.rx-capa .per { margin-top: 18px; font: 500 22px/1.3 "Sofia Sans", sans-serif; color: var(--ink-2); }
+.rx-capa .vp { margin-top: 44px; font: 600 14px/1.3 "Sofia Sans", sans-serif; color: var(--ink-2); }
+.rx-capa .data { margin-top: 6px; font-size: 13px; color: var(--mute); }
+.rx-capa .rodape { position: absolute; left: 80px; right: 80px; bottom: 44px; display: flex; justify-content: space-between; font: 600 11px/1 "Sofia Sans", sans-serif;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
 
 .rx-busca { width: 100%; height: 30px; border: 1px solid rgba(20, 20, 19, 0.28); border-radius: 8px; padding: 0 10px; font: 500 12.5px "Sofia Sans", Arial, sans-serif;
   background: #fff; color: var(--ink); }

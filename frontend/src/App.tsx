@@ -54,6 +54,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          {/* apresentação em tela cheia, fora da casca (como a da Prévia de Resultados) */}
+          <Route path="/rxo" element={<Protected><Suspense fallback={<Loading />}><Rxo /></Suspense></Protected>} />
           <Route
             element={
               <Protected>
@@ -64,7 +66,6 @@ export default function App() {
             <Route index element={<Suspense fallback={<Loading />}><Painel2 /></Suspense>} />
             <Route path="analise" element={<Suspense fallback={<Loading />}><Analytics /></Suspense>} />
             <Route path="rastro" element={<Trace />} />
-            <Route path="rxo" element={<Suspense fallback={<Loading />}><Rxo /></Suspense>} />
             <Route path="painel-2" element={<Navigate to="/" replace />} />
             <Route path="importacoes" element={<Protected roles={["CONTROLLER"]}><Imports /></Protected>} />
             <Route path="importacoes/:id" element={<Protected roles={["CONTROLLER"]}><ImportDetail /></Protected>} />
