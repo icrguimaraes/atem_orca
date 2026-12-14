@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.imports.base import ParseResult
+from app.imports.exclusions import excluded_account_ids, excluded_codes
 from app.imports.resolver import final_status
 from app.models import (
     Account,
@@ -112,6 +113,11 @@ def compare_financial(db: Session, result: ParseResult, options: dict) -> dict:
         version = current_version(db, result.dataset_type, scope)
         file_cells = _file_cells(records)
         db_cells = _db_cells(db, model, version.id) if version else {}
+        # contas desconsideradas no ano (parâmetro do ciclo): as do arquivo não entram e as da versão vigente saem
+        excluded = excluded_account_ids(db, year)
+        ignored = {k: v for k, v in file_cells.items() if k[2] in excluded}
+        dropped = {k: v for k, v in db_cells.items() if k[2] in excluded}
+        file_cells = {k: v for k, v in file_cells.items() if k not in ignored}
         # meses que o arquivo traz (05/11/2026): no modo Atualizar só eles são substituídos — um KSB1 só de outubro
         # não mexe em janeiro a setembro
         file_months = sorted({m for months in file_cells.values() for m in months})
@@ -124,7 +130,7 @@ def compare_financial(db: Session, result: ParseResult, options: dict) -> dict:
                 unchanged += 1
             else:
                 changed += 1
-        absent = [k for k in db_cells if k not in file_cells]
+        absent = [k for k in db_cells if k not in file_cells and k not in dropped]
         current_total = sum((sum(m.values(), Decimal(0)) for m in db_cells.values()), Decimal(0))
         kept_total = sum((sum(db_cells[k].values(), Decimal(0)) for k in absent), Decimal(0))
         # mês a mês: vigente × após a carga
@@ -133,6 +139,8 @@ def compare_financial(db: Session, result: ParseResult, options: dict) -> dict:
         for key, months in db_cells.items():
             for m, v in months.items():
                 cur_month[m] += v
+                if key in dropped:
+                    continue
                 if mode == "MERGE" and not (key in file_cells and m in file_months):
                     after_month[m] += v
         for months in file_cells.values():
@@ -170,6 +178,11 @@ def compare_financial(db: Session, result: ParseResult, options: dict) -> dict:
                 "months": file_months,
                 "by_month": by_month,
                 "projection_replaced": projection,
+                "excluded": {
+                    "accounts": excluded_codes(db, year) if (ignored or dropped) else [],
+                    "file_total": str(sum((sum(m.values(), Decimal(0)) for m in ignored.values()), Decimal(0))),
+                    "removed_total": str(sum((sum(m.values(), Decimal(0)) for m in dropped.values()), Decimal(0))),
+                },
             }
         )
     no_changes = bool(scopes) and all(

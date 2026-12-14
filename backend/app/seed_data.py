@@ -362,6 +362,12 @@ CYCLE_PARAMETERS = {
         },
         "Revisão do Planejamento: de/para do nome da conta no arquivo para o código da conta no cadastro",
     ),
+    # contas desconsideradas por ano (14/12/2026, pedido da Controladoria): depreciação e amortização não entram em 2026
+    "data.excluded_accounts": (
+        {"2026": ["6010401001", "6010401003"]},
+        "Contas desconsideradas por ano: as linhas não entram nas cargas de realizado, projeção e orçado do ano "
+        "(e as já carregadas saem na próxima carga)",
+    ),
     # defesa do orçamento (10/11/2026): termo no nome da conta = obrigação legal/contratual (prioridade alta)
     "defense.mandatory_terms": (
         ["juros", "auditoria", "parcelamento", "multa", "imposto", "tribut", "taxa"],

@@ -275,7 +275,8 @@ const monthNames = (ms: number[]) => ms.map((m) => MONTHS[m - 1]?.charAt(0) + MO
 function MonthDetail({ scope }: { scope: import("../api").ScopeComparison }) {
   const rows = scope.by_month ?? [];
   const proj = scope.projection_replaced;
-  if (!rows.length && !proj?.months.length) return null;
+  const exc = scope.excluded;
+  if (!rows.length && !proj?.months.length && !exc?.accounts.length) return null;
   return (
     <div className="month-detail">
       <p className="small">
@@ -286,6 +287,12 @@ function MonthDetail({ scope }: { scope: import("../api").ScopeComparison }) {
         <Alert tone="warn">
           A projeção de <strong>{monthNames(proj.months)}</strong> ({fmtMoney(proj.total)}) será substituída pelo realizado
           deste arquivo. Os meses seguintes continuam projetados.
+        </Alert>
+      )}
+      {exc && exc.accounts.length > 0 && (
+        <Alert tone="warn">
+          Contas desconsideradas em {scope.year} ({exc.accounts.join(", ")}, parâmetro do ciclo): {fmtMoney(exc.file_total)} do
+          arquivo não entram e {fmtMoney(exc.removed_total)} já carregados saem da base.
         </Alert>
       )}
       {rows.length > 0 && (

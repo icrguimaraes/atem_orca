@@ -127,6 +127,9 @@ cd frontend && E2E_BASE_URL=http://localhost:8077 E2E_EMAIL=... E2E_PASSWORD=...
   conteúdo do Power BI "Despesas RxO" (Cigás): visão geral, pacotes/contas, variações, ranking, setores, RxR e razão.
   Realizado contábil (sem projeção) até o último mês do KSB1 × orçado do mesmo período; variação = **orçado − realizado**
   (RxR: ano anterior − realizado), vermelho quando negativo. Gráficos em SVG (`components/rxo/charts.tsx`), CSS em `styles/rxo.css`.
+- Contas desconsideradas por ano (14/12/2026): parâmetro `data.excluded_accounts` ({"2026": ["6010401001", "6010401003"]},
+  depreciação e amortização) lido por `imports/exclusions.py`. Nas cargas financeiras do ano as linhas dessas contas não
+  entram e as da versão vigente não passam para a nova; a prévia (`compare_financial`, chave `excluded`) mostra os dois valores.
 - Exportação de template (`services/template_export.py`) deve continuar legível pelos parsers (`tests/test_template_export.py`
   faz a ida e volta); A1 de `Instruções` leva `EXPORT_MARKER`, que faz a reimportação substituir todos os lançamentos do CC.
 - Modais usam portal (`ui.Modal`); toda tabela dentro de `.table-wrap` — o smoke E2E falha com rolagem horizontal a 390px.

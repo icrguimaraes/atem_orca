@@ -191,6 +191,8 @@ export interface ScopeComparison {
   // 05/11/2026: meses do arquivo, mês a mês (vigente × após) e a projeção que o realizado substitui
   months?: number[]; by_month?: { month: number; current: string; after: string }[];
   projection_replaced?: { months: number[]; total: string };
+  // 14/12/2026: contas desconsideradas no ano (parâmetro do ciclo) — o que o arquivo traz e não entra e o que sai da base
+  excluded?: { accounts: string[]; file_total: string; removed_total: string };
 }
 
 export interface BudgetImportScope {

@@ -10,6 +10,7 @@ from decimal import Decimal
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.orm import Session
 
+from app.imports.exclusions import excluded_account_ids
 from app.models import (
     Account,
     AccountDetail,
@@ -352,6 +353,7 @@ def load_financial(db: Session, batch: ImportBatch, user_id: int | None, dataset
             )
         )
         version = new_version(db, batch, dataset, scope, user_id, source)
+        excluded = excluded_account_ids(db, year)  # contas desconsideradas no ano (parâmetro do ciclo)
         payload = []
         file_keys: set[tuple] = set()
         file_months: set[int] = set()  # meses que o arquivo traz: no modo Atualizar só eles são substituídos
@@ -359,6 +361,9 @@ def load_financial(db: Session, batch: ImportBatch, user_id: int | None, dataset
         for row in group:
             d = dict(row.data)
             _ensure_dimensions(db, d, stats)
+            if d["account_id"] in excluded:
+                stats["excluded_rows"] += 1
+                continue
             base = {
                 "dataset_version_id": version.id,
                 "company_id": d["company_id"],
@@ -422,6 +427,9 @@ def load_financial(db: Session, batch: ImportBatch, user_id: int | None, dataset
                 )
             ).mappings()
             for row in old:
+                if row["account_id"] in excluded:
+                    stats["excluded_kept_rows"] += 1
+                    continue
                 payload.append(dict(row) | {"dataset_version_id": version.id})
                 max_period = max(max_period, int(row["period"]))
                 carried += 1
@@ -432,6 +440,9 @@ def load_financial(db: Session, batch: ImportBatch, user_id: int | None, dataset
             columns = [c for c in model.__table__.columns if c.name not in ("id", "dataset_version_id")]
             for row in db.execute(select(*columns).where(model.dataset_version_id == previous.id)).mappings():
                 if (row["cost_center_id"], row["account_id"]) in file_keys and int(row["period"]) in file_months:
+                    continue
+                if row["account_id"] in excluded:
+                    stats["excluded_kept_rows"] += 1
                     continue
                 payload.append(dict(row) | {"dataset_version_id": version.id})
                 max_period = max(max_period, int(row["period"]))

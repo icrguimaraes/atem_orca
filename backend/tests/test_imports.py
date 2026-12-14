@@ -985,3 +985,66 @@ def test_actual_long_replaces_opex_and_personnel_keeps_capex(client, admin, run_
     final = import_and_load(client, admin, run_worker, buf.getvalue(), "Base controle.xlsx", dataset_type="ACTUAL")
     assert final["status"] == "COMPLETED", final
     assert total() == 365  # 130 + 170 + 10 do arquivo + 55 de CAPEX mantido
+
+
+def test_excluded_accounts_leave_the_year(client, admin, run_worker, db):
+    """Contas desconsideradas no ano (14/12/2026, `data.excluded_accounts`): a depreciação já carregada em 2026 sai na
+    próxima carga (modo Atualizar) e a do arquivo não entra; a prévia mostra os dois valores."""
+    from app.models import ActualEntry as AE
+    from app.models import BudgetCycle, CycleParameter
+
+    _seed_cc(client, admin, run_worker)
+    cycle = db.scalar(select(BudgetCycle).order_by(BudgetCycle.fiscal_year.desc()))
+
+    def set_param(value):
+        param = db.get(CycleParameter, (cycle.id, "data.excluded_accounts"))
+        if param is None:
+            db.add(CycleParameter(cycle_id=cycle.id, key="data.excluded_accounts", value=value))
+        else:
+            param.value = value
+        db.commit()
+
+    def ksb1(month: int, rows: list[tuple[str, float]]) -> bytes:
+        when = datetime(2026, month, 10)
+        return builders.ksb1_export_xlsx(
+            [
+                {
+                    "cost_center": "1050101011",
+                    "account": acc,
+                    "amount": amount,
+                    "document_date": when,
+                    "posting_date": when,
+                }
+                for acc, amount in rows
+            ]
+        )
+
+    set_param({"2026": []})  # sem regra: a depreciação entra
+    db.add(Account(code="6010401001", name="Deprec. Imobilizados", nature="OPEX"))
+    db.commit()
+    first = upload(client, admin, ksb1(1, [("6010301001", 1000), ("6010401001", 75)]), "jan.xlsx")
+    run_worker()
+    client.post(f"/api/v1/imports/{first}/confirm", headers=admin)
+    run_worker()
+    dep = db.scalar(select(Account).where(Account.code == "6010401001"))
+    assert dep is not None
+
+    set_param({"2026": ["6010401001"]})
+    second = upload(client, admin, ksb1(2, [("6010301001", 500), ("6010401001", 30)]), "fev.xlsx")
+    run_worker()
+    scope = status(client, admin, second)["summary"]["comparison"]["scopes"][0]
+    assert scope["excluded"]["accounts"] == ["6010401001"]
+    assert Decimal(scope["excluded"]["file_total"]) == Decimal("30")
+    assert Decimal(scope["excluded"]["removed_total"]) == Decimal("75")
+    assert Decimal(scope["after_total"]) == Decimal("1500")  # jan 1000 + fev 500, sem depreciação
+    client.post(f"/api/v1/imports/{second}/confirm", headers=admin)
+    run_worker()
+    current = db.scalar(
+        select(DatasetVersion).where(DatasetVersion.scope_key == "ACTUAL:2026:1001", DatasetVersion.is_current)
+    )
+    rows = db.execute(
+        select(AE.account_id, func.sum(AE.amount)).where(AE.dataset_version_id == current.id).group_by(AE.account_id)
+    ).all()
+    assert {a: Decimal(v) for a, v in rows} == {
+        db.scalar(select(Account.id).where(Account.code == "6010301001")): Decimal("1500")
+    }
