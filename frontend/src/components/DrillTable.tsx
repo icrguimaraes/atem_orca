@@ -37,21 +37,30 @@ function sortRows(rows: BreakdownRow[], sort: Sort): BreakdownRow[] {
   return [...rows].sort((a, b) => deptRank(a.name) - deptRank(b.name) || by(a, b));
 }
 
-/** Semáforo da variação, com os limiares de alerta do ciclo (os mesmos do orçamento OPEX):
- * vermelho acima do limite de crescimento (`alert.growth_pct`), amarelo abaixo do limite de redução
- * (`alert.reduction_pct`, queda forte que pede atenção) e verde dentro da faixa. */
-function tone(pct: string | null, t: { growth: number; reduction: number }, version = false): "good" | "bad" | null {
+/** Semáforo da variação (14/12/2026: orçado − realizado). Vermelho quando o orçado (ou o orçamento proposto) fica
+ * abaixo do realizado; verde quando cobre o realizado. `side` diz qual coluna é o orçado:
+ * "base" (realizado × orçado: vermelho se a variação for positiva) ou "main" (orçamento × realizado: vermelho se
+ * for negativa). Comparação com revisão congelada: subiu em relação à revisão = vermelho. Realizado × realizado do
+ * ano anterior (sem orçado): continua a faixa de alerta do ciclo. */
+type Side = "base" | "main" | "version" | "band";
+function tone(pct: string | null, t: { growth: number; reduction: number }, side: Side): "good" | "bad" | null {
   if (pct === null) return null;
   const n = Number(pct);
-  // comparação com revisão congelada (13/10/2026): o que importa é a direção — subiu em relação à revisão = vermelho,
-  // caiu ou ficou igual = verde; os limites de alerta do ciclo não se aplicam
-  if (version) return n > 0 ? "bad" : "good";
-  // só verde e vermelho (09/10/2026): fora da faixa, para cima ou para baixo, é vermelho
+  if (side === "version") return n > 0 ? "bad" : "good";
+  if (side === "base") return n > 0 ? "bad" : "good";
+  if (side === "main") return n < 0 ? "bad" : "good";
   return n > t.growth || n < -t.reduction ? "bad" : "good";
 }
 
-function VarCell({ pct, t, version }: { pct: string | null; t: { growth: number; reduction: number }; version?: boolean }) {
-  const k = tone(pct, t, version);
+function sideOf(root: Breakdown): Side {
+  if (root.base === "version") return "version";
+  if (root.base === "budget") return "base";
+  if (root.base === "actual") return "main";
+  return root.period.main === "budget" ? "main" : "band";
+}
+
+function VarCell({ pct, t, side }: { pct: string | null; t: { growth: number; reduction: number }; side: Side }) {
+  const k = tone(pct, t, side);
   return (
     <span className="var-cell">
       <span className={`dot ${k ?? "none"}`} aria-hidden="true" />
@@ -140,7 +149,7 @@ export function DrillTable({ query, refLabel, onSelect, why = false }: {
   if (!root) return <Loading />;
   if (!root.rows.length) return <Empty>Sem dados para os filtros.</Empty>;
   const hasBase = root.base !== null;
-  const versionBase = root.base === "version"; // Revisão N (congelada) como base
+  const side = sideOf(root);
   const expanded = Object.keys(children).length > 0;
   const th = root.thresholds;
   const pctLabel = (v: number) => `${Math.round(v * 100)}%`;
@@ -198,7 +207,7 @@ export function DrillTable({ query, refLabel, onSelect, why = false }: {
           {hasBase && <td className="right nowrap">{fmtCellPref(r.var)}</td>}
           {hasBase && (
             <td className="right nowrap">
-              <VarCell pct={r.var_pct} t={th} version={versionBase} />
+              <VarCell pct={r.var_pct} t={th} side={side} />
             </td>
           )}
         </tr>
@@ -224,13 +233,19 @@ export function DrillTable({ query, refLabel, onSelect, why = false }: {
       <div className="section-tools drill-tools">
         <span className="muted drill-help">
           {onSelect ? "Clique no + para detalhar (área → setor → pacote → conta) e no nome do pacote ou da conta para filtrar o painel." : "Clique em + para detalhar (área → setor → pacote → conta)."} AV %: participação no total da coluna.
-          {hasBase && versionBase && (
+          {hasBase && side === "version" && (
             <>
               {" "}Semáforo: <span className="dot good" aria-hidden="true" />igual ou abaixo da revisão congelada,{" "}
               <span className="dot bad" aria-hidden="true" />acima da revisão congelada.
             </>
           )}
-          {hasBase && !versionBase && (
+          {hasBase && (side === "base" || side === "main") && (
+            <>
+              {" "}Semáforo (orçado − realizado): <span className="dot good" aria-hidden="true" />orçado cobre o realizado,{" "}
+              <span className="dot bad" aria-hidden="true" />orçado menor que o realizado.
+            </>
+          )}
+          {hasBase && side === "band" && (
             <>
               {" "}Semáforo: <span className="dot good" aria-hidden="true" />dentro da faixa (de −{pctLabel(th.reduction)} a +{pctLabel(th.growth)}),{" "}
               <span className="dot bad" aria-hidden="true" />fora da faixa (acima de +{pctLabel(th.growth)} ou queda maior que {pctLabel(th.reduction)})
@@ -303,7 +318,7 @@ export function DrillTable({ query, refLabel, onSelect, why = false }: {
               {hasBase && <td className="right nowrap">{fmtCellPref(root.total.var)}</td>}
               {hasBase && (
                 <td className="right nowrap">
-                  <VarCell pct={root.total.var_pct} t={th} version={versionBase} />
+                  <VarCell pct={root.total.var_pct} t={th} side={side} />
                 </td>
               )}
             </tr>
